@@ -1,0 +1,46 @@
+name: build-ios
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -q wlzfc_ios.zip
+      - name: Install xcodegen
+        run: command -v xcodegen >/dev/null || brew install xcodegen
+      - name: Build
+        run: |
+          xcodegen generate
+          set -o pipefail
+          xcodebuild -project WLZfc.xcodeproj -scheme WLZfc -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee xcodebuild.log
+      - name: Package IPA
+        if: success()
+        run: |
+          APP=build/Build/Products/Release-iphoneos/WLZfc.app
+          ls -la "$APP" | head -30
+          rm -rf build/ipa && mkdir -p build/ipa/Payload
+          cp -R "$APP" build/ipa/Payload/
+          cd build/ipa
+          zip -qry ../WLZfc-unsigned.ipa Payload
+          ls -la ../WLZfc-unsigned.ipa
+      - name: Publish Release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ios-build-${{ github.run_number }}"
+          gh release create "$TAG" build/ipa/WLZfc-unsigned.ipa --title "Wonder Lantern Z fc iOS $TAG" --notes "Unsigned IPA: Wonder Lantern Z fc v2.8 LUT / shutter tool (desktop web UI wrapped for iOS, exports via Files)." || true
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+          if-no-files-found: ignore
