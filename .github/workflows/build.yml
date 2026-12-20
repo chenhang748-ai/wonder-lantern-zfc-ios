@@ -36,7 +36,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="ios-build-${{ github.run_number }}"
-          gh release create "$TAG" build/ipa/WLZfc-unsigned.ipa --title "Wonder Lantern Z fc iOS $TAG" --notes "Unsigned IPA: Wonder Lantern Z fc v2.8 LUT / shutter tool (desktop web UI wrapped for iOS, exports via Files)." || true
+          gh release create "$TAG" build/WLZfc-unsigned.ipa --title "Wonder Lantern Z fc iOS $TAG" --notes "Unsigned IPA: Wonder Lantern Z fc v2.8 LUT / shutter tool (desktop web UI wrapped for iOS, exports via Files)." || true
       - name: Upload log
         if: always()
         uses: actions/upload-artifact@v4
